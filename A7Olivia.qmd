@@ -1,0 +1,159 @@
+---
+title: "DDPLYR"
+format: html
+editor: visual
+---
+
+```{r}
+#| message: false
+library(dplyr)
+library(tidyr)
+
+```
+
+the libraries
+
+-   library(dplyr) load data-manipulation verbs such as filter(), group_by(), mutate(), summarize(), arrange(), slice_head(), and select().
+
+-   library(tidyr) loads data-reshaping functions such as pivot_longer()
+
+```{r}
+dataset <- iris
+View(dataset)
+```
+
+first line copies the built-in iris dataset and View displays it
+
+### **TASK 1** Transform iris to longer version.
+
+```{r}
+Irislonger <- dataset |> pivot_longer(cols = -Species, names_to = "Trait", values_to = "Size")
+View(Irislonger)
+```
+
+takes all columns (cols = -Species, meaning every column except Species) and stacks them into two columns - Trait (the measurement name) and Size (its numeric value), turning 150 wide rows into 600 long rows
+
+### **TASK 2.1** What is the mean length and width of the sepal and petal of each species?
+
+```{r}
+
+library(dplyr)
+
+summary_iris <- iris |>
+  group_by(Species) |>
+  summarize(
+    mean_SL = mean(Sepal.Length),
+    mean_SW = mean(Sepal.Width),
+    mean_PL = mean(Petal.Length),
+    mean_PW = mean(Petal.Width)
+  )
+print(summary_iris)
+
+```
+
+group_by(Species) splits the data into three groups (setosa, versicolor, virginica).
+
+summarize(mean_SL = mean(Sepal.Length)) counts the mean sepal length and makes a new column contating that value.
+
+with group by we get the avarage for each speacies, and in summarize we can add how many columns/instructions we want at once
+
+### **TASK 2.2** What is the largest and widest, petal and sepal, of virginica and versicolor species?
+
+this was my idea but i needed a bit of help with the implementation
+
+```{r}
+
+# 1. Largest (longest) sepal per species
+iris |>
+  filter(Species %in% c("virginica", "versicolor")) |>
+  group_by(Species) |>
+  arrange(desc(Sepal.Length)) |>
+  slice_head(n = 1) |>
+  select(Species, Sepal.Length)
+
+# 2. Widest sepal per species
+iris |>
+  filter(Species %in% c("virginica", "versicolor")) |>
+  group_by(Species) |>
+  arrange(desc(Sepal.Width)) |>
+  slice_head(n = 1) |>
+  select(Species, Sepal.Width)
+
+# 3. Largest (longest) petal per species
+iris |>
+  filter(Species %in% c("virginica", "versicolor")) |>
+  group_by(Species) |>
+  arrange(desc(Petal.Length)) |>
+  slice_head(n = 1) |>
+  select(Species, Petal.Length)
+
+# 4. Widest petal per species
+iris |>
+  filter(Species %in% c("virginica", "versicolor")) |>
+  group_by(Species) |>
+  arrange(desc(Petal.Width)) |>
+  slice_head(n = 1) |>
+  select(Species, Petal.Width)
+```
+
+filter(Species %in% c("virginica", "versicolor")) keeps only those two species and drops setosa. group_by(Species) splits the data into those two species and counts accordingly to that specie.
+
+arrange(desc(...)) sorts rows from largest to smallest on the chosen column.
+
+slice_head(n = 1) picks the first row (highest value) for each species.
+
+select(Species, ...) narrows the output to just the species name and the measurement column being counted
+
+but this creates four different outputs and here gemini gave a quicker, more simple and united form but none of the functions - (across(where(is.numeric), max))) was shown or mentioned during exersises :
+
+```{r}
+max_iris <- iris |>
+  filter(Species %in% c("virginica", "versicolor")) |>
+  group_by(Species) |>
+  summarize(across(where(is.numeric), max))
+
+max_iris
+```
+
+After filtering to virginica and versicolor and grouping by Species
+
+across(.cols, .fns): Tells dplyr to apply one or more functions (.fns) to a selection of columns (.cols).
+
+where(is.numeric): A tidy-select helper that checks every column in the current (grouped) data and picks only those whose data type is numeric.. In iris, that selects Sepal.Length, Sepal.Width, Petal.Length, and Petal.Width, while leaving out Species.
+
+max: The function applied to each selected column within each group.
+
+summarize(...): each group from group_by(Species) shows one row per group.
+
+### **TASK 2.3** For each species, for sepal and petal width and length, how many observations are above the mean?\*
+
+-   tip: adding the means as column might hel
+
+```{r}
+
+
+above_mean_iris <- iris |>
+  group_by(Species) |>
+  mutate(
+    mean_SL = mean(Sepal.Length),
+    mean_SW = mean(Sepal.Width),
+    mean_PL = mean(Petal.Length),
+    mean_PW = mean(Petal.Width)
+  ) |>
+  summarize(
+    above_SL = sum(Sepal.Length > mean_SL),
+    above_SW = sum(Sepal.Width > mean_SW),
+    above_PL = sum(Petal.Length > mean_PL),
+    above_PW = sum(Petal.Width > mean_PW)
+  )
+
+above_mean_iris
+```
+
+group_by(Species) treats each species separately.
+
+mutate(...) adds four columns (mean_SL, mean_SW, mean_PL, mean_PW) contaitng each species mean on every trait of that species.
+
+summarize(...) compares each observation to its species mean (Sepal.Length \> mean_SL etc.), giving TRUE/FALSE values
+
+sum() to count how many observations are strictly above the mean (TRUE counts as 1, FALSE as 0).
