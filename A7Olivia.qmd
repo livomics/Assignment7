@@ -1,9 +1,27 @@
 ---
-title: "DDPLYR"
+title: "Tidyverse Assignment"
+date: "2026-12-09"
+date-format: long
+author:
+  name: OLivia Balys
+  affiliations:
+    name: Jagiellonian University
 format:
   html:
+    theme: darkly
+    toc: true
+    toc-depth: 6
+    toc-expand: true
+    toc-title: Contents
+    toc-location: left-body
+    number-sections: false
+    link-external-icon: true
+    link-external-newwindow: true
     embed-resources: true
-editor: visual
+    smooth-scroll: true
+    anchor-sections: true
+execute:
+  echo: fenced
 ---
 
 ```{r}
